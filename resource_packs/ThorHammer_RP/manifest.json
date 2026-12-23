@@ -1,0 +1,17 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Thor Hammer RP",
+    "description": "Ресурсы для Мьёльнира",
+    "uuid": "716e5d8f-a4c7-4019-baa6-e6aceda558be",
+    "version": [1, 0, 0],
+    "min_engine_version": [1, 26, 0]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "b3909ae1-9662-497a-88d0-f48b3e0861db",
+      "version": [1, 0, 0]
+    }
+  ]
+}
