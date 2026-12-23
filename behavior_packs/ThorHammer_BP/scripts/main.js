@@ -7,6 +7,10 @@ const flightCooldowns = new Map();
 const KNOCKBACK_STRENGTH = 0.3; // ослабленное отбрасывание
 const KNOCKBACK_UP = 0.1;
 
+const BASE_DAMAGE = 5;
+const SWEEP_PERCENT = 0.75; // 75% урона по площади
+const AOE_DAMAGE = Math.round(BASE_DAMAGE * SWEEP_PERCENT); // 4
+
 // Функция проверки, что цель можно отбрасывать
 function isAttackable(entity) {
   return (
@@ -17,7 +21,7 @@ function isAttackable(entity) {
   );
 }
 
-// Отбрасывание при ударе
+// Удар по площади: отбрасывание + 75% урона соседям
 world.afterEvents.entityHitEntity.subscribe((event) => {
   const { damagingEntity, hitEntity } = event;
   if (!damagingEntity || damagingEntity.typeId !== "minecraft:player") return;
@@ -38,12 +42,12 @@ world.afterEvents.entityHitEntity.subscribe((event) => {
 
   if (!targets.includes(hitEntity)) targets.push(hitEntity);
 
-  // Отбрасывание всех целей
   for (const target of targets) {
+    // Отбрасывание от центра удара
     const dir = {
-      x: target.location.x - damagingEntity.location.x,
+      x: target.location.x - origin.x,
       y: 0.5,
-      z: target.location.z - damagingEntity.location.z,
+      z: target.location.z - origin.z,
     };
     const len = Math.sqrt(dir.x * dir.x + dir.z * dir.z) || 1;
 
@@ -52,6 +56,14 @@ world.afterEvents.entityHitEntity.subscribe((event) => {
       y: KNOCKBACK_UP,
       z: (dir.z / len) * KNOCKBACK_STRENGTH,
     });
+
+    // Урон по площади: 75% для всех, кроме основной цели
+    if (target.id !== hitEntity.id) {
+      target.applyDamage(AOE_DAMAGE, {
+        cause: "entityAttack",
+        damagingEntity,
+      });
+    }
   }
 });
 
