@@ -6,7 +6,7 @@
 
 ## 📥 Скачать
 
-[⬇️ Скачать ThorHammer.mcaddon (v1.0.0)](https://github.com/Kurbanou/ThorHammer_Addon/raw/main/ThorHammer.mcaddon)
+[⬇️ Скачать ThorHammer.mcaddon (v1.0.0)](https://github.com/Kurbanou/ThorHammer_Addon/raw/main/ThorHammer_Addon.mcaddon)
 
 ## Требования
 
@@ -17,3 +17,11 @@
 ## Как получить
 
 Мьёльнир крафтится на верстаке:
+
+**Ингредиенты:**
+
+- 2× Незеритовый слиток (`minecraft:netherite_ingot`)
+- 1× Звезда Незера (`minecraft:nether_star`)
+- 2× Огненный стержень (`minecraft:blaze_rod`)
+
+**Результат:** 1× Мьёльнир (`custom:mjolnir`)
