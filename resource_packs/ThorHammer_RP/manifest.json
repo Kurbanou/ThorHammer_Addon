@@ -13,5 +13,6 @@
       "uuid": "b3909ae1-9662-497a-88d0-f48b3e0861db",
       "version": [1, 0, 0]
     }
-  ]
+  ],
+  "capabilities": ["pbr"]
 }
