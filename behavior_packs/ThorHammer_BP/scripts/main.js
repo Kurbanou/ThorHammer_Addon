@@ -4,65 +4,80 @@ const MJOLNIR_ID = "custom:mjolnir";
 const FLIGHT_COOLDOWN = 40; // 2 секунды
 const flightCooldowns = new Map();
 
-const KNOCKBACK_STRENGTH = 0.3; // ослабленное отбрасывание
-const KNOCKBACK_UP = 0.1;
+const KNOCKBACK_STRENGTH = 0.8;
+const KNOCKBACK_UP = 0.3;
 
 const BASE_DAMAGE = 5;
-const SWEEP_PERCENT = 0.75; // 75% урона по площади
+const SWEEP_PERCENT = 0.75;
 const AOE_DAMAGE = Math.round(BASE_DAMAGE * SWEEP_PERCENT); // 4
 
-// Функция проверки, что цель можно отбрасывать
-function isAttackable(entity) {
-  return (
-    entity.typeId !== "minecraft:player" &&
-    entity.typeId !== "minecraft:villager_v2" &&
-    entity.typeId !== "minecraft:iron_golem" &&
-    entity.typeId !== "custom:villager_guard"
-  );
+const RADIUS = 3; // радиус по горизонтали (X/Z)
+const VIEW_DOT_MIN = 0.3; // сектор перед игроком (0.3 ≈ ±72°)
+
+// Бьём по всем, кроме самого игрока
+function isAttackable(entity, player) {
+  return entity.id !== player.id;
 }
 
-// Удар по площади: отбрасывание + 75% урона соседям
+// Удар по площади: только перед игроком, радиус 3 по горизонтали
 world.afterEvents.entityHitEntity.subscribe((event) => {
   const { damagingEntity, hitEntity } = event;
   if (!damagingEntity || damagingEntity.typeId !== "minecraft:player") return;
 
   const equip = damagingEntity.getComponent("minecraft:equippable");
-  if (!equip) return;
-
-  const mainhand = equip.getEquipment("Mainhand");
+  const mainhand = equip?.getEquipment("Mainhand");
   if (!mainhand || mainhand.typeId !== MJOLNIR_ID) return;
 
   const dim = hitEntity.dimension;
   const origin = hitEntity.location;
 
-  // Цели в радиусе 4 блоков
-  const targets = dim
-    .getEntities({ location: origin, maxDistance: 4 })
-    .filter(isAttackable);
+  // Направление взгляда игрока (только X/Z)
+  const view = damagingEntity.getViewDirection();
+  const viewLen = Math.sqrt(view.x * view.x + view.z * view.z) || 1;
+  const vx = view.x / viewLen;
+  const vz = view.z / viewLen;
 
-  if (!targets.includes(hitEntity)) targets.push(hitEntity);
+  const targets = dim.getEntities({
+    location: origin,
+    maxDistance: RADIUS + 1,
+  });
 
   for (const target of targets) {
+    if (!isAttackable(target, damagingEntity)) continue;
+
+    // Горизонтальное расстояние от точки удара
+    const dx = target.location.x - origin.x;
+    const dz = target.location.z - origin.z;
+    const distXZ = Math.sqrt(dx * dx + dz * dz);
+    if (distXZ > RADIUS) continue;
+
+    // Проверка сектора: цель должна быть перед игроком
+    if (distXZ > 0.01) {
+      const dot = (dx / distXZ) * vx + (dz / distXZ) * vz;
+      if (dot < VIEW_DOT_MIN) continue;
+    }
+
     // Отбрасывание от центра удара
     const dir = {
-      x: target.location.x - origin.x,
+      x: dx,
       y: 0.5,
-      z: target.location.z - origin.z,
+      z: dz,
     };
-    const len = Math.sqrt(dir.x * dir.x + dir.z * dir.z) || 1;
+    const len = distXZ || 1;
 
-    target.applyImpulse({
-      x: (dir.x / len) * KNOCKBACK_STRENGTH,
-      y: KNOCKBACK_UP,
-      z: (dir.z / len) * KNOCKBACK_STRENGTH,
-    });
-
-    // Урон по площади: 75% для всех, кроме основной цели
-    if (target.id !== hitEntity.id) {
-      target.applyDamage(AOE_DAMAGE, {
-        cause: "entityAttack",
-        damagingEntity,
+    try {
+      target.applyImpulse({
+        x: (dir.x / len) * KNOCKBACK_STRENGTH,
+        y: KNOCKBACK_UP,
+        z: (dir.z / len) * KNOCKBACK_STRENGTH,
       });
+    } catch (e) {}
+
+    // Урон всем, кроме основной цели
+    if (target.id !== hitEntity.id) {
+      try {
+        target.applyDamage(AOE_DAMAGE, { cause: "entityAttack" });
+      } catch (e) {}
     }
   }
 });
@@ -135,7 +150,6 @@ world.afterEvents.itemUse.subscribe((event) => {
   player.dimension.playSound("random.explode", player.location);
   player.sendMessage("§bМьёльнир несёт вас вперёд!");
 
-  // Проверка столкновений с блоками
   let ticks = 0;
   const interval = system.runInterval(() => {
     ticks += 2;
